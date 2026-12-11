@@ -5,6 +5,8 @@ This file provides guidance to AI coding agents when working with code in this r
 > **Read the shared conventions first:** `.shared/dev_std/agent_conventions.md` — commands (tests, lint, mypy, validation), the Windows-host `docker exec` workflow, devcontainer access, HAB/MCP for interrogating the running HA instance, the post-modification SCOPE table, code conventions, and the markdown/Python rules. That file is the single source of truth for everything shared across the integration projects; this file covers only what is specific to **ha-zte-router-5g-monitor**.
 >
 > **[!] Note:** If you edit files inside directory junctions (`.notes/` or `.shared/`), do not run container validation on them. Validate them on the Windows host from the `shared/` folder.
+>
+> **IQS and Pylint:** how a Pylint message relates to an IQS rule, which messages `exempt` silences, and where a suppression for a rule decision goes are in `.shared/iqs/info/iqs_pylint_reference.md`. A rule-linked message is not suppressed inline; `iqs_findings_triage.md` decides it.
 
 ---
 
@@ -136,6 +138,19 @@ There is **no** `async_migrate_entry`, which is safe only because the first publ
 
 ## Key Patterns & Conventions
 
+### Adding entities
+
+Every new, changed, moved or removed entity follows `.shared/dev_std/adding_entities.md`, which lists each step and the standard that holds its rule. This project's specifics:
+
+| Item | This project |
+| :-- | :-- |
+| Description classes | `ZTESensorEntityDescription`, `ZTEBinarySensorEntityDescription`, `ZTESwitchEntityDescription`, `ZTESelectEntityDescription`, `ZTENumberEntityDescription`, `ZTEButtonEntityDescription` |
+| Data access | `value_fn` receives the coordinator's payload; read a field that firmware families name differently with `get_first(data, keys)` in `helpers.py` |
+| Device link | `ZTEDeviceEntity` in `helpers.py` from the description's `group`; never a `device_info` on the entity |
+| Reference implementations | Sensor `model_name` in `sensor.py`; binary sensor `best_connection` in `binary_sensor.py`; switch `pause_polling` in `switch.py`; select `apn_profile` in `select.py`; number `polling_interval` in `number.py`; button `delete_all` in `button.py` |
+| Generated documents | "Check Sensor Manifest" regenerates `docs/all_sensors.md`, `docs/about_attribute_list.md` and `docs/value_min_max.md` |
+| Mutation scope | `.validate/mutmut_modules.txt` (see "Mutation testing" below) |
+
 Shared conventions (ruff/mypy strictness, `_LOGGER` prefixing, `PARALLEL_UPDATES`, `translation_key`, icons, exception tuple syntax, markdown emoji rules) are in shared conventions §4–5 (`.shared/dev_std/agent_conventions.md`). Nothing in this project deviates.
 
 ### `device_info` is inherited, never declared on an entity class
@@ -234,6 +249,7 @@ This project has **more sweep tests than any other in the family** — a consequ
 | An entity attribute | `test_no_entity_publishes_a_recorded_attribute`, `test_every_attribute_the_sensor_emits_is_unrecorded`, `test_health_detail_is_unrecorded` | Add the key to that class's `_unrecorded_attributes`. **Repeat `"about"` if the class declares its own set**. |
 | A raised exception, or a repair | `test_every_raised_exception_has_translated_text`; for repairs, the step-8 sweeps in `tests/test_health_contract.py` | Add the key to the `exceptions` / `issues` block in **both** `strings.json` and `translations/en.json`. |
 | A new API method | `test_every_public_method_is_covered_by_the_sweep` | Add it to `_CALLS` in `test_dead_session_sweep.py`. |
+| A `GET` `_request` call in `api.py` | `test_every_request_call_is_protected` | Pass `classify=False` or `authenticated=False`, or place the call inside a `try` whose caller decides what a failure means. |
 | A new write command | `test_every_write_command_is_in_the_refusal_sweep`, `test_every_write_is_classified`, `test_every_classification_carries_a_reason` | Add it to `scripts/write_classification.py` as `SAFE`, `ATTENDED` or `NEVER_AUTOMATED`, **with a written reason**. |
 | A write payload | `test_every_write_command_has_a_locked_shape` | Keep the pinned payload shape; `DATA_LIMIT_SETTING` must carry every field. |
 | A key the poll requests | `test_at_least_one_chunk_per_batch_can_be_classified`, `test_a_verdict_is_only_drawn_where_it_could_mean_something` | Keep a sentinel or an unauthenticated key in every chunk, so a session verdict can be drawn. |
@@ -262,12 +278,13 @@ This project has **more sweep tests than any other in the family** — a consequ
 | SMS handling, or a log line near it | `test_sms_sender_number_is_never_recorded`, `test_no_log_line_carries_the_sms_sender_number`, `test_a_new_sms_logs_nothing_that_identifies_the_sender` | Never record or log the sender's number; it is third-party personal data. |
 | A health check, finding or severity value | `test_every_published_severity_is_in_the_section_19_vocabulary`, `test_every_finding_is_classified_exactly_once`, `test_every_snapshot_the_coordinator_writes_carries_the_full_contract` | Use a §19 severity word, classify each finding as drift or capability exactly once, and write the full attribute contract. |
 | A `# type: ignore`, `# noqa` or `# pragma: no cover` | `test_every_suppression_is_on_the_reviewed_allow_list`, `test_every_allowed_suppression_states_a_reason`, `test_allowed_suppressions_has_no_dead_entries` | Add it to the reviewed allow-list with a reason, and remove the entry when the suppression goes. |
-
-When you add a guard test, add its row here and its rationale to [`docs/test_guards.md`](docs/test_guards.md).
+| A device-registry lookup | `test_deprecated_device_registry_surfaces_only_in_compat` | Go through `_compat.device_by_identifier()`, `owning_entry_ids()` or `via_device_link()`; never `async_get_device(`, `DeviceEntry.config_entries` or `via_device` directly. |
 
 - **Mutation testing is scoped by `.validate/mutmut_modules.txt`** — currently `*/helpers.py`, `*/diagnostics.py`, `*/sensor.py`, chosen by measurement because their tests exercise real code. `api.py`, `coordinator.py`, `switch.py` and `select.py` are excluded: their tests mock the thing being mutated, so every mutation of a call into that mock survives and none is a findable defect. Run it with the **Tests: Mutation Check** task — not part of `Validate All`, because survivors need judging rather than counting. **Never delete `mutants/`**: it is the incremental cache _and_ the results store, and changing the module list does not require it.
 
 - **`only_mutate` must be an indented newline list.** The comma-separated form shown in the mutmut docs silently generates **zero mutants and reports no error** — a run configured that way passes completely and proves nothing.
+
+When you add a guard test, add its row here and its rationale to [`docs/test_guards.md`](docs/test_guards.md).
 
 ## Remaining Work (Future — Separate Session)
 
@@ -284,7 +301,7 @@ Standard for all integration projects — see shared conventions §3 (`.shared/d
 **Nothing is recorded here, and nothing should be.** This project's open work lives in `.notes/todo.md`, `.notes/tasks/`, the cross-project chore register, the cross-project queue and [`docs/ROADMAP.md`](docs/ROADMAP.md). One command reads all of them, from `dev-workbench/`:
 
 ```bash
-uv run python scripts/check_queue_format.py --open ha-zte-router-5g-monitor
+uv run python workbench/check_queue_format.py --open ha-zte-router-5g-monitor
 ```
 
 **Which one a new item belongs in, and how to add, check and close it, is `issue_tracking_workflow.md` (`.shared/issues/issue_tracking_workflow.md`)** — authoritative, with the summary at shared conventions §8 (`.shared/dev_std/agent_conventions.md`).

@@ -13,10 +13,12 @@ All changes to this project will be documented in this file. This is the detaile
 > 3. **Voice & Register**: Direct, objective systems engineering prose (US spelling).
 > 4. **Granular Bumps Invariance**: Dependency updates must use individual bullets (`- **Validate Bump**: Update <pkg> from <v1> to <v2>`). Never collapse or summarize multiple bumps into one prose sentence.
 > 5. **Standard Headings Only (`CF-201`)**: Open with `### Summary`, then use only: Added, Changed, Fixed, Removed, Security, Deprecated, Bumps, Tests, Verified, Notes, Documentation, Deferred, Declined, Known, Records. Never invent synonyms.
+> 6. **Problem-First Summary (`CF-203`)**: The `### Summary` opens with what was wrong or missing and why the change was made, then what changed. A bump-only entry or a release entry (`Release:` or `Release -` in its title) is excepted.
 
 ---
 
 - [Internal Detailed Changelog: ZTE Router 5G Monitor](#internal-detailed-changelog-zte-router-5g-monitor)
+  - [\[3.4.6-dev4\] - 2026-12-11 - Toolchain, Test Harness, Compatibility \& Documentation: Shared Sync, Pytest-HomeAssistant Migration, and HA 2026.12 Ledger](#346-dev4---2026-12-11---toolchain-test-harness-compatibility--documentation-shared-sync-pytest-homeassistant-migration-and-ha-202612-ledger)
   - [\[3.4.6-dev3\] - 2026-10-15 - Example Values and Type Checking: Standard Placeholders Adopted; Stored Outage Reason Narrowed](#346-dev3---2026-10-15---example-values-and-type-checking-standard-placeholders-adopted-stored-outage-reason-narrowed)
   - [\[3.4.6-dev2\] - 2026-10-13 - Toolchain and Documentation: Shared CI and Validation Pins Bumped; Capabilities Dossier Added](#346-dev2---2026-10-13---toolchain-and-documentation-shared-ci-and-validation-pins-bumped-capabilities-dossier-added)
   - [\[3.4.6-dev1\] - 2026-09-30 - Documentation: Entity Counts, Roadmap, and Diagnostic Note Alignment After 3.4.5](#346-dev1---2026-09-30---documentation-entity-counts-roadmap-and-diagnostic-note-alignment-after-345)
@@ -339,6 +341,41 @@ All changes to this project will be documented in this file. This is the detaile
   - [Document Audit Status](#document-audit-status)
 
 ---
+
+## [3.4.6-dev4] - 2026-12-11 - Toolchain, Test Harness, Compatibility & Documentation: Shared Sync, Pytest-HomeAssistant Migration, and HA 2026.12 Ledger
+
+### Summary
+
+Shared workbench tooling evolved through `dev-workbench` (`[v302]`–`[v346]`), the test harness moved from `pytest-homeassistant-custom-component` to `pytest-homeassistant`, and Home Assistant `2026.10`–`2026.12` compatibility audits introduced new deprecations and documentation standards, leaving 39 files uncommitted in the working tree. This entry reconciles the synced CI workflows, Ruff/Pylint/schema validation configs, granular dependency bumps, test harness migration across 18 test modules, `HAC-*` compatibility ledger updates, and refreshed README, roadmap, and guard documentation.
+
+### Added
+
+- **Pylint HA Core Validation (`.validate/pylint_ha.toml`, `.vscode/tasks.json`, `.validate/version_matrix.json`)**: Added shared `pylint-home-assistant` configuration and `Pylint: Check (Code)` / `Pylint: Check (Tests)` tasks synced from `dev-workbench` (`[v334]`), with `asteroid` `4.3.4`, `pylint` `4.1.5`, `pylint-home-assistant` (`derived`), and `pylint-per-file-ignores` `4.0.0` tracked in `version_matrix.json`.
+- **Social Preview Asset (`.github/images/zte_5g_social_preview.png`)**: Added repository social preview image.
+
+### Changed
+
+- **Ruff, Pytest & Codespell Configuration (`.validate/pyproject_common.toml`, `pyproject.toml`)**: Enforced `PLC0415` outside `tests/**`, added `required-version = ">=0.17.6"`, `extend-exclude`, `known-third-party = ["hassfest"]`, HA Core per-file ignores, `asyncio_default_fixture_loop_scope = "function"`, `addopts = "-p no:respx -p hypothesis"`, Hypothesis warning filter, and expanded `codespell` `skip` paths (`local_only,mutants,scratch,temp_check,CLAUDE.md,uv.lock,*.code-workspace`).
+- **Shared Validation Tasks & Schemas (`.vscode/tasks.json`, `.validate/ha_manifest_schema.json`, `.validate/hacs_schema.json`, `.validate/schema_timestamp.txt`)**: Synced unified validation suite tasks (`Validate Fast (Docs & Style)`, queue/roadmap parity, Pylint, and summary statistics), added `categories`, `connectivity`, and `lorawan` properties to `ha_manifest_schema.json`, tightened `hacs_schema.json` `additionalProperties` to `false`, and bumped `schema_timestamp.txt` from `2026-09-23` to `2026-12-08`.
+- **Test Harness Migration (`tests/conftest.py`, `tests/transport.py`, 17 test modules)**: Migrated `MockConfigEntry` and `async_capture_events` imports and `transport.py` docstring from `pytest_homeassistant_custom_component` to `pytest_homeassistant` (`dev-workbench` `[v302]`), and updated `enable_custom_integrations` wrapper docstrings in `tests/test_entity_hygiene.py`, `tests/test_integration_setup.py`, and `tests/test_options_lifecycle.py`.
+
+### Bumps
+
+- **CI Bump**: Update shared workflows (`codeql.yml`, `release.yaml`, `validate.yaml`) from `v2.0.17` (`3f917d1`) to `v2.0.21` (`377ce91`).
+- **Validate Bump**: Update `ruff` from `0.16.10` to `0.17.6` (`.pre-commit-config.yaml`, `.validate/requirements_test.txt`, `.validate/version_matrix.json`).
+- **Validate Bump**: Update `zizmor` from `1.30.1` to `1.33.1` (`.pre-commit-config.yaml`, `.validate/version_matrix.json`).
+- **Validate Bump**: Update `check-jsonschema` from `0.38.2` to `0.40.0` (`.validate/requirements_test.txt`, `.validate/version_matrix.json`).
+- **Validate Bump**: Update `mypy` from `2.4.0` to `2.4.1` (`.validate/version_matrix.json`).
+- **Validate Bump**: Update `mutmut` from `3.7.0` to `3.10.0` (`.validate/requirements_test.txt`, `.validate/version_matrix.json`).
+- **Validate Bump**: Add `hypothesis` `6.173.0` (`.validate/requirements_test.txt`, `.validate/version_matrix.json`).
+- **Validate Bump**: Replace `pytest-homeassistant-custom-component` `0.13.372` with unversioned `pytest-homeassistant` (`derived`) and `homeassistant` `stable` (`.validate/requirements_test.txt`, `.validate/version_matrix.json`).
+
+### Documentation
+
+- **HA 2026.10–2026.12 Compatibility (`docs/ha_compatibility.md`)**: Updated `Reviewed` to `2026-12-02` and `Tested against` to `2026.10.4` (`0.13.375`), added ledger rows `v1.4.0`–`v1.5.5` with `HAC-*` IDs (`HAC-001`, `HAC-002`, `HAC-004`, `HAC-005`, `HAC-009`–`HAC-012`, `HAC-015`, `HAC-016`, `HAC-019`, `HAC-020`), and added the `Home Assistant 2027.12` `DeviceInfo` dict-access milestone.
+- **Marketplace & Project Links (`README.md`)**: Updated installation, update, and uninstall instructions and badges from HACS-only to Marketplace / HACS for Home Assistant 2026.11+, and added the `Other Home Assistant Projects by PlayFaster` table.
+- **Agent, Guard & Development Docs (`AGENTS.md`, `docs/test_guards.md`, `docs/DEVELOPMENT.md`, `docs/changelog_local.md`)**: Added the `IQS and Pylint` reference, `### Adding entities` table, `test_every_request_call_is_protected`, `test_allowed_suppressions_has_no_dead_entries`, and `test_deprecated_device_registry_surfaces_only_in_compat` guard entries (`dev-workbench` `[v345]`), updated `check_queue_format.py` path to `workbench/check_queue_format.py`, reformatted `DEVELOPMENT.md` Version Control as a table, and added `CF-203` to the `changelog_local.md` callout.
+- **Generated Roadmap (`docs/ROADMAP.md`)**: Regenerated from task queues via `.workbench/generate_roadmap.py`.
 
 ## [3.4.6-dev3] - 2026-10-15 - Example Values and Type Checking: Standard Placeholders Adopted; Stored Outage Reason Narrowed
 

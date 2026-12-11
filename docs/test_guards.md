@@ -68,6 +68,12 @@ Add the key to the `exceptions` / `issues` block in **both** `strings.json` and 
 
 Add it to `_CALLS` in `test_dead_session_sweep.py`. The property it must satisfy: **a method either does the thing or raises — it may never return a success-shaped result having done nothing.**
 
+### A `GET` `_request` call in `api.py`
+
+**Tests:** `test_every_request_call_is_protected`
+
+Pass `classify=False` or `authenticated=False`, or place the call inside a `try` whose caller decides what a failure means. A read taken to inform a write can fail that write without any `raise` in the function that made it: on 2026-09-14 `_ensure_session` blocked every write on the reference MC7010 by raising through `_request`, and an AST sweep for `raise` sites could not see it. The sweep therefore enumerates every read `_request` call and requires one of the four protections; a write's own `POST` is exempt, because its failure is the operation's failure.
+
 ### A new write command
 
 **Tests:** `test_every_write_command_is_in_the_refusal_sweep`, `test_every_write_is_classified`, `test_every_classification_carries_a_reason`
@@ -293,3 +299,7 @@ The reason is the entire value of the allow-list. An entry with a token justific
 ### `test_allowed_suppressions_has_no_dead_entries`
 
 An allow-list entry must not outlive the suppression it covers. A dead entry silently pre-approves the next occurrence of the same directive in the same file, which is how a reviewed exception becomes an unreviewed habit.
+
+### `test_deprecated_device_registry_surfaces_only_in_compat`
+
+Deprecated device-registry surfaces (`async_get_device(`, `DeviceEntry.config_entries`, `via_device`) are reached only through `_compat`. A direct call elsewhere works on today's Home Assistant and breaks on removal in 2027.8+.

@@ -13,7 +13,7 @@ import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.zte_router_5g.api import (
     _CORE_PARAMS,
@@ -327,7 +327,12 @@ SWEEP_DATA = {
 
 @pytest.fixture(autouse=True)
 def _enable_custom_integrations(enable_custom_integrations):
-    """Make the custom component importable by the real hass fixture."""
+    """Request `enable_custom_integrations`, which gives every test a live `hass`.
+
+    The `pytest-homeassistant` `hass` fixture already enables custom
+    integrations; the wrapper stays because the fixture it requests starts
+    `hass`, and tests rely on that instance being live.
+    """
     return
 
 

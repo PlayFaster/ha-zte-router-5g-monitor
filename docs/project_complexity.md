@@ -1,6 +1,6 @@
 # Project Complexity & Health: ha-zte-router-5g-monitor
 
-**Last Measured:** 2026-10-15T00:53:08.426129+00:00 · **Release:** `3.4.6` · **Dev Version:** `3.4.6-dev3`
+**Last Measured:** 2026-12-11T14:53:09.625452+00:00 · **Release:** `3.4.6` · **Dev Version:** `3.4.6-dev4`
 
 ## 1. Executive Summary
 
@@ -12,7 +12,7 @@
 | **Danger Routines ($\ge 20$)** | **0** | Zero tolerance (refactor or decompose) |
 | **Elevated Routines ($10–19$)** | **11** | Monitor closely; candidate for cleanup |
 | **Mean Routine Length** | **15.0 code lines** | Target $\le 15$ code lines ideal |
-| **Largest Routine Length** | **139 code lines** | `async_get_config_entry_diagnostics` in `diagnostics.py` (Target $\le 40$ ideal, $> 80$ warn, $> 150$ fail) |
+| **Largest Routine Length** | **139 code lines** | `async_get_config_entry_diagnostics` in `custom_components/zte_router_5g/diagnostics.py` (Target $\le 40$ ideal, $> 80$ warn, $> 150$ fail) |
 | **Routines > 80 Code Lines** | **4** | Candidate for functional decomposition |
 | **Largest Module** | **2,721 code lines** | `api.py` (Warn $> 1,500$ code lines module bloat) |
 | **Modules > 1,500 Code Lines** | **3** | Candidate for module decomposition |
@@ -25,9 +25,12 @@
 | **Core Engine / Driver SLOC** | **8,378 lines** | Across 16 coordinator/API/helper files |
 | **Static Entities** | **132 entities** | Scale indicator (`all_sensors.md`) |
 | **Platform SLOC / Entity** | **25.4 lines/entity** | Target 20 – 45 lines/entity declarative efficiency |
-| **Test-to-Source Ratio** | **1.64×** | 19,240 test lines ($\ge 1.5×$ recommended) |
+| **Test-to-Source Ratio** | **1.64×** | 19,237 test lines ($\ge 1.5×$ recommended) |
 | **Pytest Coverage** | **100%** | 2136 tests executed |
-| **Pytest Duration** | **697.05s** | Full test suite wall-clock execution time |
+| **Test Decision Density** | **1.4 tests/branch** | 2136 tests across 1524 branches (Target $\ge 0.80$ · Strong regression depth) |
+| **Assertion Completeness** | **99.9%** | 2 of 1432 test functions assert nothing (`test_assertions.txt`) |
+| **Dynamic Sequence Depth** | **15 consecutive polls** | Deepest test lifecycle without stubbed seams (`test_depth.txt`) |
+| **Pytest Duration** | **756.60s** | Full test suite wall-clock execution time |
 
 ## 2. High Complexity Routines ($\ge 10$)
 

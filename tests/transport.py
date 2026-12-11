@@ -5,8 +5,8 @@ standing in for `ZTERouterAPI`. That proves the coordinator handles what the API
 object returns, and proves nothing about `api.py`, because none of it runs —
 anything the payload *derives* is supplied by the fixture instead of computed.
 
-The seam is `aioclient_mock`, which `pytest-homeassistant-custom-component`
-ships and which intercepts `async_get_clientsession`. No dependency is added,
+The seam is `aioclient_mock`, which `pytest-homeassistant` ships and
+which intercepts `async_get_clientsession`. No dependency is added,
 and it is the seam Home Assistant's own suite uses.
 
 Pattern, from `wifi_ssid_monitor`'s worked example:
